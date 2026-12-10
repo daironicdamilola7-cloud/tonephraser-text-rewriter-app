@@ -2,6 +2,8 @@ import type { RewriteInput } from './rewrite-input'
 
 const GENERIC_ERROR = 'Rewriting failed. Please try again.'
 
+export class DemoLimitError extends Error {}
+
 type RewriteApiResponse = {
   text?: string
   error?: { message?: string }
@@ -22,7 +24,8 @@ export async function rewriteViaDemo(input: RewriteInput): Promise<string> {
   const data = (await response.json().catch(() => null)) as RewriteApiResponse | null
 
   if (!response.ok) {
-    throw new Error(data?.error?.message ?? GENERIC_ERROR)
+    const message = data?.error?.message ?? GENERIC_ERROR
+    throw response.status === 429 ? new DemoLimitError(message) : new Error(message)
   }
   if (!data?.text) {
     throw new Error(GENERIC_ERROR)

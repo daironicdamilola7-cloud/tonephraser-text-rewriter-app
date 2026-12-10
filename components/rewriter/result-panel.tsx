@@ -7,14 +7,16 @@ export type RewriteRequest =
   | { status: 'loading' }
   | { status: 'done'; text: string }
   | { status: 'error'; message: string }
+  | { status: 'limit'; message: string }
 
 type ResultPanelProps = {
   request: RewriteRequest
+  onUseOwnKey: () => void
 }
 
 const panelClass = 'min-h-72 rounded-lg border border-border bg-card p-6 md:p-8'
 
-export function ResultPanel({ request }: ResultPanelProps) {
+export function ResultPanel({ request, onUseOwnKey }: ResultPanelProps) {
   const [copiedText, setCopiedText] = useState<string | null>(null)
 
   async function copyResult(text: string) {
@@ -35,6 +37,21 @@ export function ResultPanel({ request }: ResultPanelProps) {
           <div className="h-5 w-10/12 rounded bg-muted" />
           <div className="h-5 w-7/12 rounded bg-muted" />
         </div>
+      </div>
+    )
+  }
+
+  if (request.status === 'limit') {
+    return (
+      <div role="alert" className="rounded-lg border border-border bg-card p-6 md:p-8">
+        <p className="leading-relaxed">{request.message}</p>
+        <button
+          type="button"
+          onClick={onUseOwnKey}
+          className="mt-6 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+        >
+          Use your own key
+        </button>
       </div>
     )
   }

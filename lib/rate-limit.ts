@@ -21,7 +21,7 @@ function getRedis(): Redis {
 export function getDemoLimiter(): Ratelimit {
   demoLimiter ??= new Ratelimit({
     redis: getRedis(),
-    limiter: Ratelimit.fixedWindow(DEMO_REWRITES_PER_DAY, '1 d'),
+    limiter: Ratelimit.slidingWindow(DEMO_REWRITES_PER_DAY, '1 d'),
     prefix: 'tonephraser:demo',
   })
   return demoLimiter

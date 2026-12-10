@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { rewriteWithOwnKey } from '@/lib/byok'
-import { rewriteViaDemo } from '@/lib/demo'
+import { DemoLimitError, rewriteViaDemo } from '@/lib/demo'
 import type { RewriteInput } from '@/lib/rewrite-input'
 import { TIERS, type AccessMode } from '@/lib/tiers'
 import { DEFAULT_MODEL, type ModelId } from '@/lib/tones'
@@ -42,6 +42,10 @@ export function Rewriter({ initialMode }: RewriterProps) {
           : await rewriteViaDemo(input)
       setRequest({ status: 'done', text })
     } catch (error) {
+      if (error instanceof DemoLimitError) {
+        setRequest({ status: 'limit', message: error.message })
+        return
+      }
       setRequest({ status: 'error', message: error instanceof Error ? error.message : GENERIC_ERROR })
     }
   }
@@ -68,7 +72,7 @@ export function Rewriter({ initialMode }: RewriterProps) {
 
       {mode !== 'pro' && (
         <section aria-label="Result" className="lg:sticky lg:top-8 lg:self-start">
-          <ResultPanel request={request} />
+          <ResultPanel request={request} onUseOwnKey={() => changeMode('byok')} />
         </section>
       )}
     </div>
