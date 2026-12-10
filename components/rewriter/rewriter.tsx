@@ -60,7 +60,7 @@ export function Rewriter({ initialMode }: RewriterProps) {
   }
 
   return (
-    <div className="grid gap-10 lg:grid-cols-2 lg:gap-12">
+    <div className="flex flex-col gap-10">
       <section aria-labelledby="workspace-heading" className="flex flex-col gap-6">
         <h2 id="workspace-heading" className="sr-only">
           Rewrite workspace
@@ -72,22 +72,21 @@ export function Rewriter({ initialMode }: RewriterProps) {
         <ModeSwitch value={mode} onChange={changeMode} />
         {activeTier && <p className="text-sm leading-relaxed text-muted-foreground">{activeTier.summary}</p>}
         {mode === 'byok' && <ByokPanel model={model} onModelChange={setModel} />}
-        {mode === 'pro' ? (
-          <ProPanel />
-        ) : (
-          <RewriteForm
-            onSubmit={handleRewrite}
-            isLoading={request.status === 'loading'}
-            disabledReason={needsKey ? 'Save your API key above to start rewriting.' : undefined}
-            quotaNote={quotaNote}
-          />
-        )}
       </section>
 
-      {mode !== 'pro' && (
-        <section aria-label="Result" className="lg:sticky lg:top-8 lg:self-start">
-          <ResultPanel request={request} onUseOwnKey={() => changeMode('byok')} />
-        </section>
+      {mode === 'pro' ? (
+        <ProPanel />
+      ) : (
+        <RewriteForm
+          onSubmit={handleRewrite}
+          isLoading={request.status === 'loading'}
+          disabledReason={needsKey ? 'Save your API key above to start rewriting.' : undefined}
+          quotaNote={quotaNote}
+        >
+          <section aria-label="Result" className="flex flex-col">
+            <ResultPanel request={request} onUseOwnKey={() => changeMode('byok')} />
+          </section>
+        </RewriteForm>
       )}
     </div>
   )
