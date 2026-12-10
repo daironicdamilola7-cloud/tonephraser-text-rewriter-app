@@ -36,6 +36,10 @@ export function getWaitlistLimiter(): Ratelimit {
   return waitlistLimiter
 }
 
+export function isDemoStoreConfigured(): boolean {
+  return Boolean(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN)
+}
+
 export function clientIp(request: Request): string {
   const forwardedFor = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
   return forwardedFor || request.headers.get('x-real-ip') || 'unknown'

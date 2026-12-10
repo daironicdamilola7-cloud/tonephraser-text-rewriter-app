@@ -1,7 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { NextResponse } from 'next/server'
 import { errorResponse } from '@/lib/api-errors'
-import { clientIp, getDemoLimiter } from '@/lib/rate-limit'
+import { clientIp, getDemoLimiter, isDemoStoreConfigured } from '@/lib/rate-limit'
 import { parseRewriteInput } from '@/lib/rewrite-input'
 import { buildSystemPrompt, buildUserMessage } from '@/lib/rewrite-prompt'
 import { DEMO_MODEL } from '@/lib/tones'
@@ -9,6 +9,7 @@ import { DEMO_MODEL } from '@/lib/tones'
 export const runtime = 'nodejs'
 
 const DEMO_UNAVAILABLE_MESSAGE = 'The free demo is unavailable right now. Try again later or add your own API key.'
+const DEMO_TEMPORARILY_UNAVAILABLE = 'Demo temporarily unavailable'
 
 export async function POST(request: Request) {
   let body: unknown
@@ -29,18 +30,33 @@ export async function POST(request: Request) {
     return errorResponse(503, 'demo_unavailable', DEMO_UNAVAILABLE_MESSAGE)
   }
 
+  if (!isDemoStoreConfigured()) {
+    console.error('[rewrite] Upstash Redis environment variables are missing')
+    return errorResponse(503, 'demo_unavailable', DEMO_TEMPORARILY_UNAVAILABLE)
+  }
+
+  const key = clientIp(request)
+  console.log('[rewrite] demo rate-limit key:', key)
+
+  let quota: { remaining: number; reset: number }
   try {
-    const { success } = await getDemoLimiter().limit(clientIp(request))
-    if (!success) {
-      return errorResponse(
-        429,
-        'demo_limit',
-        'Daily demo limit reached \u2014 add your own API key for unlimited use.',
+    const result = await getDemoLimiter().limit(key)
+    quota = { remaining: result.remaining, reset: result.reset }
+    if (!result.success) {
+      return NextResponse.json(
+        {
+          error: {
+            code: 'demo_limit',
+            message: 'Daily demo limit reached \u2014 add your own API key for unlimited use.',
+          },
+          ...quota,
+        },
+        { status: 429, headers: { 'Cache-Control': 'no-store' } },
       )
     }
   } catch (error) {
     console.error('[rewrite] rate limiter unavailable', error)
-    return errorResponse(503, 'demo_unavailable', DEMO_UNAVAILABLE_MESSAGE)
+    return errorResponse(503, 'demo_unavailable', DEMO_TEMPORARILY_UNAVAILABLE)
   }
 
   const { text, tone, voiceSample } = parsed.value
@@ -58,7 +74,7 @@ export async function POST(request: Request) {
     if (!rewritten) {
       return errorResponse(502, 'empty_response', 'The model returned no text. Try again.')
     }
-    return NextResponse.json({ text: rewritten }, { headers: { 'Cache-Control': 'no-store' } })
+    return NextResponse.json({ text: rewritten, ...quota }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     if (error instanceof Anthropic.APIError && error.status === 429) {
       return errorResponse(503, 'upstream_busy', 'The demo is busy right now. Try again shortly.')

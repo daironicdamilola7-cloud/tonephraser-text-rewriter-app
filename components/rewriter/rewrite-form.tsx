@@ -13,9 +13,10 @@ type RewriteFormProps = {
   onSubmit: (input: RewriteInput) => void
   isLoading: boolean
   disabledReason?: string
+  quotaNote?: string
 }
 
-export function RewriteForm({ onSubmit, isLoading, disabledReason }: RewriteFormProps) {
+export function RewriteForm({ onSubmit, isLoading, disabledReason, quotaNote }: RewriteFormProps) {
   const [text, setText] = useState('')
   const [tone, setTone] = useState<Tone>('professional')
   const [matchVoice, setMatchVoice] = useState(false)
@@ -117,6 +118,7 @@ export function RewriteForm({ onSubmit, isLoading, disabledReason }: RewriteForm
         >
           {isLoading ? 'Rewriting…' : 'Rewrite'}
         </button>
+        {quotaNote && <p className="mt-3 text-sm text-muted-foreground">{quotaNote}</p>}
       </div>
     </form>
   )

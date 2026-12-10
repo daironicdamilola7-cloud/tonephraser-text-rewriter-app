@@ -23,10 +23,15 @@ export function Rewriter({ initialMode }: RewriterProps) {
   const [mode, setMode] = useState<AccessMode>(initialMode)
   const [model, setModel] = useState<ModelId>(DEFAULT_MODEL)
   const [request, setRequest] = useState<RewriteRequest>({ status: 'idle' })
+  const [demoRemaining, setDemoRemaining] = useState<number | null>(null)
   const storedKey = useStoredKey()
 
   const activeTier = TIERS.find((tier) => tier.id === mode)
   const needsKey = mode === 'byok' && !storedKey
+  const quotaNote =
+    mode === 'demo' && demoRemaining !== null
+      ? `${demoRemaining} free ${demoRemaining === 1 ? 'rewrite' : 'rewrites'} left today`
+      : undefined
 
   function changeMode(nextMode: AccessMode) {
     setMode(nextMode)
@@ -36,13 +41,17 @@ export function Rewriter({ initialMode }: RewriterProps) {
   async function handleRewrite(input: RewriteInput) {
     setRequest({ status: 'loading' })
     try {
-      const text =
-        mode === 'byok'
-          ? await rewriteWithOwnKey({ ...input, key: storedKey ?? '', model })
-          : await rewriteViaDemo(input)
-      setRequest({ status: 'done', text })
+      if (mode === 'byok') {
+        const text = await rewriteWithOwnKey({ ...input, key: storedKey ?? '', model })
+        setRequest({ status: 'done', text })
+        return
+      }
+      const result = await rewriteViaDemo(input)
+      setDemoRemaining(result.remaining)
+      setRequest({ status: 'done', text: result.text })
     } catch (error) {
       if (error instanceof DemoLimitError) {
+        setDemoRemaining(error.remaining)
         setRequest({ status: 'limit', message: error.message })
         return
       }
@@ -56,6 +65,10 @@ export function Rewriter({ initialMode }: RewriterProps) {
         <h2 id="workspace-heading" className="sr-only">
           Rewrite workspace
         </h2>
+        <p className="inline-flex w-fit items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-sm font-medium">
+          <span aria-hidden="true" className="size-2 rounded-full bg-primary" />
+          Mode: {activeTier?.name}
+        </p>
         <ModeSwitch value={mode} onChange={changeMode} />
         {activeTier && <p className="text-sm leading-relaxed text-muted-foreground">{activeTier.summary}</p>}
         {mode === 'byok' && <ByokPanel model={model} onModelChange={setModel} />}
@@ -66,6 +79,7 @@ export function Rewriter({ initialMode }: RewriterProps) {
             onSubmit={handleRewrite}
             isLoading={request.status === 'loading'}
             disabledReason={needsKey ? 'Save your API key above to start rewriting.' : undefined}
+            quotaNote={quotaNote}
           />
         )}
       </section>
