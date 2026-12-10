@@ -2,7 +2,7 @@
 
 Rewrite any text in the tone you choose, with Claude.
 
-**Live app:** [https://REPLACE-WITH-LIVE-URL](https://REPLACE-WITH-LIVE-URL)
+**Live app:** [https://tonephraser-text-rewriter-app.vercel.app/](https://tonephraser-text-rewriter-app.vercel.app/)
 
 <!-- Screenshot placeholder: replace with a screenshot of /rewrite -->
 ![Tonephraser rewrite screen](docs/screenshot.png)
@@ -17,7 +17,8 @@ Rewrite any text in the tone you choose, with Claude.
 
 ## How your key is protected
 
-- In **Your own key** mode, your Anthropic key is saved in your browser's `localStorage` and sent from your browser directly to Anthropic. It is never sent to or stored on Tonephraser's servers.
+- In **Your own key** mode, your Anthropic key is saved in your browser's `localStorage` and sent from your browser directly to `api.anthropic.com`. It is never sent to or stored on Tonephraser's servers.
+- You can remove your saved key at any time with **Remove key** in the "Your own key" panel. This clears it from your browser.
 - Anyone who can run JavaScript on the page, such as a malicious browser extension or an injected third-party script, could read a key saved in `localStorage`. Use a key you can revoke, and rotate it if you think it has been exposed.
 - In **Free demo** mode, the server's `ANTHROPIC_API_KEY` is used on the server and never reaches the browser.
 
